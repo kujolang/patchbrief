@@ -27,7 +27,7 @@ Note: use `--` before PatchBrief arguments so Kujo does not parse tool flags as 
 PatchBrief treats `help` and `version` as commands; `--help` and `--version`
 are not standalone aliases and will fall back to the command-order guidance.
 
-PatchBrief reports staged, unstaged, and untracked files. Line counts come from Git's tracked diff stat, while untracked files are still listed and counted as changed files so a review handoff does not accidentally look clean. Content-based heuristics inspect a bounded 1 MiB tracked diff and disclose truncation in Markdown risk notes and JSON `analysis` metadata.
+PatchBrief reports staged, unstaged, and untracked files. Line counts come from Git's tracked diff stat, while untracked files are still listed and counted as changed files so a review handoff does not accidentally look clean. Content-based heuristics inspect a bounded 1 MiB tracked diff and disclose truncation in Markdown risk notes and JSON `analysis` metadata. Git lists up to 200 rows in the Markdown diff stat and still totals all tracked changes.
 
 Common follow-up commands:
 
@@ -63,6 +63,13 @@ kujo run patchbrief.kujo -- handoff
 Git inspection uses bounded argv-based processes without a shell. Filenames are
 passed as data, and incomplete process output is treated as an inspection failure.
 Handoff timestamps use the native UTC clock.
+
+When invoking an installed copy from another checkout, leave
+`KUJO_MODULE_PATH` unset and load modules from the installed source:
+
+```bash
+kujo run /path/to/patchbrief/patchbrief.kujo --isolated-imports -- summarize
+```
 
 ## Running Tests
 

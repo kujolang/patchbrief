@@ -10,12 +10,24 @@ before sharing them because changed paths, commit subjects, and diff-derived
 text may be sensitive.
 
 Human-readable Markdown output escapes control characters and repository-owned
-text before rendering. JSON preserves exact paths and commit subjects, encoded
-by the JSON serializer, so consumers must still treat those values as untrusted.
+text before rendering. JSON preserves UTF-8 paths and commit subjects, encoded
+by the JSON serializer. The runtime replaces invalid UTF-8 in Git output with
+replacement characters. Treat these values as untrusted.
 Content-based heuristics inspect at most 1 MiB of tracked diff data. Reports
 expose `analysis.diff_truncated` and `analysis.diff_error`, and add a risk note
 when the bound is reached or diff inspection fails.
 
 ## Repository diff drivers
 
-Diff inspection disables both external diff commands and textconv, including the unborn-repository fallback and single-file inspection. A regression fixture configures a textconv command that writes a canary; full and single-file diff inspection must leave it absent. This prevents that specific command-execution path. It does not make arbitrary Git repository configuration safe: review trusted local repositories or use an isolated, sanitized snapshot for hostile repositories. Git configuration, filters, hooks, executable lookup and tool dependencies remain part of the local trust boundary.
+Diff inspection disables external diff commands and textconv, including inspection
+before the first commit. The regression suite verifies this behavior. Git also runs
+without optional index writes, filesystem-monitor integration, pagers, or
+signature verification. PatchBrief disables fetching missing objects and Git
+transport protocols. Missing data may cause inspection to fail.
+
+Use `--isolated-imports` with `KUJO_MODULE_PATH` unset when running an installed
+copy against a different checkout. Git clean filters and executable lookup still
+fall within the local trust boundary. Use a trusted checkout or a sanitized
+snapshot for review.
+
+[Git documents these process options and environment variables.](https://git-scm.com/docs/git)
