@@ -81,6 +81,12 @@ try {
   assert.equal(JSON.parse(initial.stdout).summary.lines_added,2);
   assert.equal(JSON.parse(initial.stdout).analysis.diff_error,false);
 
+  const invalidCwd=run(join(root,'patchbrief.kujo'),['handoff','--format','json','--pretty'],repo,{PATCHBRIEF_CWD:join(directory,'missing-repo')});
+  assert.equal(invalidCwd.status,1);
+  assert.deepEqual(JSON.parse(invalidCwd.stdout),{error:true,message:'Could not open the directory specified by PATCHBRIEF_CWD.'});
+  const callerCwd=run(join(root,'patchbrief.kujo'),['summarize','--format','json'],directory,{PATCHBRIEF_CWD:repo});
+  assert.equal(callerCwd.status,0,callerCwd.stderr);
+  assert.equal(JSON.parse(callerCwd.stdout).branch,'portable');
   const invalidIndex=join(directory,'invalid-index');await writeFile(invalidIndex,'invalid');
   const broken=run(join(root,'patchbrief.kujo'),['summarize','--format','json'],repo,{GIT_INDEX_FILE:invalidIndex});
   assert.equal(broken.status,1);assert.equal(JSON.parse(broken.stdout).message,'Failed to inspect git working tree.');

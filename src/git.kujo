@@ -8,11 +8,16 @@ DIFF_ANALYSIS_MAX_BYTES := 1048576
 
 # Disable optional Git writes and access to missing promisor objects.
 func git_process(arguments, timeout_ms, max_bytes) {
-	return spawn_process(concat(["git", "--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=false"], arguments), {
+	options := {
 		"timeout_ms": timeout_ms,
 		"max_output_bytes": max_bytes,
 		"env": {"LC_ALL": "C", "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""}
-	})
+	}
+	caller_cwd := env_or("PATCHBRIEF_CWD", "")
+	if caller_cwd != "" {
+		options["cwd"] = caller_cwd
+	}
+	return spawn_process(concat(["git", "--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=false"], arguments), options)
 }
 
 func git_output(arguments, timeout_ms) {
@@ -222,7 +227,7 @@ export func full_diff_analysis_with_limit(max_bytes) {
 		failed := !result.success || result.timed_out || result.cancelled || result.stderr_truncated
 		return {
 			"text": text,
-			"bytes_analyzed": min(byte_length(text), limit),
+			"bytes_analyzed": to_int(min(byte_length(text), limit)),
 			"max_bytes": limit,
 			"truncated": result.stdout_truncated,
 			"error": failed

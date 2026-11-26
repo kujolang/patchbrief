@@ -7,8 +7,7 @@
 #   kujo run patchbrief.kujo -- version
 #   kujo run patchbrief.kujo -- help
 
-from src.common import parse_subcommand, flag_value, has_flag, str_starts_with, print_lines
-from src.git import is_git_repo
+from src.common import parse_subcommand, flag_value, has_flag, str_starts_with, is_trueish, print_lines
 
 VERSION := "1.0.3"
 
@@ -76,11 +75,19 @@ func output_format(argv) {
 	return lower_format
 }
 
-func switch_to_caller_cwd() {
+func validate_caller_cwd(format, pretty_json) {
 	caller_cwd := env_or("PATCHBRIEF_CWD", "")
-	if caller_cwd != "" {
-		os_chdir(caller_cwd)
+	if caller_cwd == "" || is_trueish(path_is_dir(caller_cwd)) {
+		return
 	}
+	message := "Could not open the directory specified by PATCHBRIEF_CWD."
+	if format == "json" {
+		error_obj := {"error": true, "message": message}
+		if pretty_json { print(to_json_pretty(error_obj)) } else { print(to_json(error_obj)) }
+	} else {
+		print("Error: " + message)
+	}
+	exit(1)
 }
 
 func main() {
@@ -113,18 +120,18 @@ func main() {
 		pretty_json := has_flag(argv, "--pretty")
 		if format == "json" {
 			from src.summarize import summarize_json
-			switch_to_caller_cwd()
+			validate_caller_cwd(format, pretty_json)
 			summarize_json(pretty_json)
 		} else {
 			from src.summarize import summarize_markdown
-			switch_to_caller_cwd()
+			validate_caller_cwd(format, pretty_json)
 			summarize_markdown()
 		}
 		exit(0)
 	}
 	if subcommand == "suggest-tests" {
 		from src.suggest_tests import suggest_tests
-		switch_to_caller_cwd()
+		validate_caller_cwd("markdown", false)
 		suggest_tests()
 		exit(0)
 	}
@@ -133,11 +140,11 @@ func main() {
 		pretty_json := has_flag(argv, "--pretty")
 		if format == "json" {
 			from src.handoff import handoff_json
-			switch_to_caller_cwd()
+			validate_caller_cwd(format, pretty_json)
 			handoff_json(pretty_json)
 		} else {
 			from src.handoff import handoff_markdown
-			switch_to_caller_cwd()
+			validate_caller_cwd(format, pretty_json)
 			handoff_markdown()
 		}
 		exit(0)
