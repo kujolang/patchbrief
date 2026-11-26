@@ -94,18 +94,22 @@ export func str_lower(s) {
 	return to_lower(s)
 }
 
+# Git uses slash-delimited paths. Preserve the existing Dockerfile shorthand.
+export func file_extension(path) {
+	lower := to_lower(to_string(path))
+	if lower == "dockerfile" || str_ends_with(lower, "/dockerfile") {
+		return ".dockerfile"
+	}
+	parts := split(lower, ".")
+	if len(parts) > 1 {
+		return "." + to_string(parts[len(parts) - 1])
+	}
+	return ""
+}
+
 # Join an array of strings with a separator.
 export func str_join(arr, sep) {
-	mut result := ""
-	mut i := 0
-	while i < len(arr) {
-		if i > 0 {
-			result = result + sep
-		}
-		result = result + to_string(arr[i])
-		i = i + 1
-	}
-	return result
+	return join(arr, sep)
 }
 
 export func print_lines(lines) {

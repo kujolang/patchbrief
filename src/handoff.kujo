@@ -26,7 +26,7 @@ export func handoff_markdown() {
 	repo := repo_name()
 	stat := diff_stat()
 	files_result := changed_files_result()
-	if files_result["ok"] == false {
+	if files_result["ok"] == false || stat["ok"] == false {
 		print_lines(["Error: Failed to inspect git working tree."])
 		exit(1)
 	}
@@ -52,10 +52,10 @@ export func handoff_markdown() {
 	print_markdown_section("Summary")
 	print_markdown_paragraph(purpose)
 	print_markdown_section("What Changed")
-	file_lines := []
+	file_lines := range(0, len(files))
 	fi := 0
 	while fi < len(files) {
-		file_lines := push(file_lines, "- " + markdown_code(files[fi]))
+		file_lines[fi] = "- " + markdown_code(files[fi])
 		fi := fi + 1
 	}
 	print_lines(file_lines)
@@ -94,7 +94,7 @@ export func handoff_json(pretty_json) {
 	repo := repo_name()
 	stat := diff_stat()
 	files_result := changed_files_result()
-	if files_result["ok"] == false {
+	if files_result["ok"] == false || stat["ok"] == false {
 		error_obj := {"error": true, "message": "Failed to inspect git working tree."}
 		if pretty_json == true { print(to_json_pretty(error_obj)) } else { print(to_json(error_obj)) }
 		exit(1)
@@ -111,13 +111,6 @@ export func handoff_json(pretty_json) {
 	}
 	commits := recent_commits(5)
 	ts := timestamp_now()
-	# Build file array
-	file_list := []
-	fi := 0
-	while fi < len(files) {
-		file_list := push(file_list, to_string(files[fi]))
-		fi := fi + 1
-	}
 	output := {
 		"format": "patchbrief-handoff",
 		"version": "1.0.3",
@@ -136,7 +129,7 @@ export func handoff_json(pretty_json) {
 			"diff_max_bytes": diff_analysis["max_bytes"],
 			"diff_truncated": diff_analysis["truncated"]
 		},
-		"files": file_list,
+		"files": files,
 		"risk_areas": risks,
 		"recent_commits": commits,
 		"reviewer_checklist": REVIEWER_CHECKLIST
