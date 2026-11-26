@@ -52,6 +52,9 @@ try {
   literalGit('remote','add','origin','https://fixture.invalid');
   const noRemotePath=run(join(root,'patchbrief.kujo'),['summarize','--format','json'],literalRepo);
   assert.equal(JSON.parse(noRemotePath.stdout).repo,literalRepo.split(/[\\/]/).at(-1));
+  literalGit('remote','set-url','origin','https://fixture.invalid/group/repo.git?review=fixture#notes');
+  const urlMetadata=run(join(root,'patchbrief.kujo'),['summarize','--format','json'],literalRepo);
+  assert.equal(JSON.parse(urlMetadata.stdout).repo,'repo');
 
   // Porcelain records contain an extra source path for renames, and a staged
   // deletion followed by an untracked replacement can report one path twice.
