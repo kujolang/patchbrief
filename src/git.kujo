@@ -6,22 +6,33 @@ from src.common import str_starts_with, str_contains, str_trim
 
 DIFF_ANALYSIS_MAX_BYTES := 1048576
 
+# Disable optional Git writes and access to missing promisor objects.
+func git_process(arguments, timeout_ms, max_bytes) {
+	return spawn_process(concat(["git", "--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=false"], arguments), {
+		"timeout_ms": timeout_ms,
+		"max_output_bytes": max_bytes,
+		"env": {"LC_ALL": "C", "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""}
+	})
+}
+
 func git_output(arguments, timeout_ms) {
-	result := spawn_process(concat(["git"], arguments), {"timeout_ms": timeout_ms, "max_output_bytes": 1048576})
+	result := git_process(arguments, timeout_ms, DIFF_ANALYSIS_MAX_BYTES)
 	assert(result.success && !result.timed_out && !result.stdout_truncated && !result.stderr_truncated, "Git inspection failed or exceeded its output limit")
 	return result.stdout
 }
 
-func push_unique(items, value) {
-	text := to_string(value)
-	idx := 0
-	while idx < len(items) {
-		if to_string(items[idx]) == text {
-			return items
-		}
-		idx := idx + 1
+# Resolve the base explicitly so a working-tree path called HEAD is unambiguous.
+# Git recognizes the repository's empty-tree hash without writing an object.
+func diff_base() {
+	head := git_process(["rev-parse", "--verify", "--quiet", "HEAD"], 5000, 4096)
+	if head.success && !head.stdout_truncated && !head.stderr_truncated {
+		return trim(to_string(head.stdout))
 	}
-	return push(items, text)
+	assert(head.exitcode == 1 && !head.timed_out && !head.cancelled && head.stderr == "", "Failed to resolve Git HEAD")
+	ref := trim(to_string(git_output(["symbolic-ref", "HEAD"], 5000)))
+	missing := git_process(["show-ref", "--verify", "--quiet", ref], 5000, 4096)
+	assert(missing.exitcode == 1 && !missing.timed_out && !missing.cancelled && missing.stderr == "", "Failed to resolve Git branch")
+	return trim(to_string(git_output(["hash-object", "-t", "tree", "--stdin"], 5000)))
 }
 
 # Check if the current directory is inside a git repository.
@@ -59,11 +70,21 @@ export func repo_name() {
 		url := git_output(["remote", "get-url", "origin"], 5000)
 		url_str := str_trim(to_string(url))
 		if url_str != "" && str_starts_with(url_str, "fatal") == false {
-			parts := split(url_str, "/")
-			last := str_trim(parts[len(parts) - 1])
-			if str_contains(last, ":") {
-				colon_parts := split(last, ":")
-				last = str_trim(colon_parts[len(colon_parts) - 1])
+			last := ""
+			url_parts := split(url_str, "://")
+			if len(url_parts) > 1 {
+				# URL authorities can include access credentials. Require a repository path.
+				path_parts := split(to_string(url_parts[1]), "/")
+				if len(path_parts) > 1 {
+					last = str_trim(path_parts[len(path_parts) - 1])
+				}
+			} else {
+				parts := split(url_str, "/")
+				last = str_trim(parts[len(parts) - 1])
+				if str_contains(last, ":") {
+					colon_parts := split(last, ":")
+					last = str_trim(colon_parts[len(colon_parts) - 1])
+				}
 			}
 			if ends_with(last, ".git") {
 				last = substring(last, 0, len(last) - 4)
@@ -84,7 +105,7 @@ export func repo_name() {
 # Get the diff stat summary (files changed, insertions, deletions).
 export func diff_stat() {
 	try {
-		output := git_output(["diff", "--no-ext-diff", "--no-textconv", "--stat", "HEAD"], 10000)
+		output := git_output(["diff", "--no-ext-diff", "--no-textconv", "--no-color", "--submodule=short", "--stat", "--stat-count=200", diff_base(), "--"], 10000)
 		text := to_string(output)
 		if str_trim(text) == "" {
 			return {"ok": true, "output": "", "files": 0, "added": 0, "removed": 0}
@@ -150,17 +171,20 @@ export func changed_files_result() {
 		if text == "" {
 			return {"ok": true, "files": []}
 		}
-		files := []
+		seen := {}
 		nul := parse_json("\"\\u0000\"")
 		entries := split(text, nul)
+		count := 0
 		idx := 0
 		while idx < len(entries) {
 			entry := to_string(entries[idx])
 			if len(entry) >= 3 {
 				status := substring(entry, 0, 2)
 				path_text := substring(entry, 3, len(entry))
-				if path_text != "" {
-					files := push_unique(files, path_text)
+				if path_text != "" && has_key(seen, path_text) == 0 {
+					seen[path_text] = true
+					entries[count] = path_text
+					count := count + 1
 				}
 				if str_contains(status, "R") || str_contains(status, "C") {
 					idx := idx + 1
@@ -168,7 +192,7 @@ export func changed_files_result() {
 			}
 			idx := idx + 1
 		}
-		return {"ok": true, "files": files}
+		return {"ok": true, "files": slice(entries, 0, count)}
 	} except err {
 		return {"ok": false, "files": []}
 	}
@@ -193,16 +217,12 @@ export func full_diff_analysis_with_limit(max_bytes) {
 		limit = 16777216
 	}
 	try {
-		result := spawn_process(["git", "diff", "--no-ext-diff", "--no-textconv", "HEAD"], {"timeout_ms": 30000, "max_output_bytes": limit})
-		if result.success == false && result.timed_out == false {
-			# An unborn repository has no HEAD; compare its index with the empty tree.
-			result = spawn_process(["git", "diff", "--no-ext-diff", "--no-textconv", "--cached"], {"timeout_ms": 30000, "max_output_bytes": limit})
-		}
+		result := git_process(["diff", "--no-ext-diff", "--no-textconv", "--no-color", "--submodule=short", diff_base(), "--"], 30000, limit)
 		text := to_string(result.stdout)
-		failed := result.success == false || result.timed_out == true
+		failed := !result.success || result.timed_out || result.cancelled || result.stderr_truncated
 		return {
 			"text": text,
-			"bytes_analyzed": len(text),
+			"bytes_analyzed": min(byte_length(text), limit),
 			"max_bytes": limit,
 			"truncated": result.stdout_truncated,
 			"error": failed
@@ -215,7 +235,7 @@ export func full_diff_analysis_with_limit(max_bytes) {
 # Get the diff for a specific file.
 export func file_diff(file_path) {
 	try {
-		output := git_output(["--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "HEAD", "--", file_path], 10000)
+		output := git_output(["--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--submodule=short", diff_base(), "--", file_path], 10000)
 		return to_string(output)
 	} except err {
 		return ""
@@ -232,7 +252,7 @@ export func recent_commits(count) {
 		if safe_count > 100 {
 			safe_count := 100
 		}
-		output := git_output(["log", "--oneline", "-" + to_string(safe_count)], 10000)
+		output := git_output(["log", "--oneline", "--no-color", "--no-show-signature", "-" + to_string(safe_count)], 10000)
 		text := str_trim(to_string(output))
 		if text == "" {
 			return []
