@@ -81,7 +81,7 @@ export func repo_name() {
 				# URL authorities can include access credentials. Require a repository path.
 				without_query := split(url_parts[1], "?")[0]
 				without_fragment := split(without_query, "#")[0]
-				path_parts := split(without_fragment, "/")
+				path_parts := split(regex_replace(without_fragment, "/+$", ""), "/")
 				if len(path_parts) > 1 {
 					last = str_trim(path_parts[len(path_parts) - 1])
 				}
