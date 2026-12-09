@@ -179,8 +179,6 @@ export func summarize_markdown() {
 		exit(1)
 	}
 	files := files_result["files"]
-	diff_analysis := full_diff_analysis()
-	diff_text := diff_analysis["text"]
 	if len(files) == 0 && stat["files"] == 0 {
 		print_lines([
 			"# PatchBrief Summary",
@@ -192,6 +190,8 @@ export func summarize_markdown() {
 		])
 		return
 	}
+	diff_analysis := full_diff_analysis()
+	diff_text := diff_analysis["text"]
 	purpose := infer_purpose(files, diff_text)
 	risks := identify_risks(files, diff_text)
 	if diff_analysis["error"] == true {
