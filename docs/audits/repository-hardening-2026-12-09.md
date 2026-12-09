@@ -8,4 +8,4 @@ Reviewed main at `edd568dea5f6a45f345ea0c44efe889222d0f484` and verified `623c99
 
 The previous audit covers CLI contracts, bounded subprocesses, path handling, output limits, and generated review evidence. This change keeps report schemas and local remote-name fallback behavior compatible. No timing change was measured.
 
-`kujo check src/git.kujo`, `kujo test`, `KUJO_BIN=/Users/robertdevore/.local/bin/kujo node tests/git-portability.mjs` and `git diff --check` passed. The portability test covers the native VM and interpreter. This verification made no network requests to the fixture remotes.
+`kujo check src/git.kujo`, `kujo test`, `KUJO_BIN="$(command -v kujo)" node tests/git-portability.mjs` and `git diff --check` passed. The portability test covers the native VM and interpreter. This verification made no network requests to the fixture remotes.
