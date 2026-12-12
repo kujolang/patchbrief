@@ -86,12 +86,15 @@ export func repo_name() {
 					last = str_trim(path_parts[len(path_parts) - 1])
 				}
 			} else {
-				parts := split(url_str, "/")
-				last = str_trim(parts[len(parts) - 1])
-				if str_contains(last, ":") {
-					colon_parts := split(last, ":")
-					last = str_trim(colon_parts[len(colon_parts) - 1])
+				path := url_str
+				if regex_match(path, "^[A-Za-z]:[/\\\\]") {
+					path = replace(path, "\\", "/")
+				} else {
+					# Git treats a colon before the first slash as an SCP-style remote separator.
+					path = regex_replace(path, "^(?:[^/@:]+@)?(?:\\[[^\\]]+\\]|[^/:]+):", "")
 				}
+				parts := split(regex_replace(path, "/+$", ""), "/")
+				last = str_trim(parts[len(parts) - 1])
 			}
 			if ends_with(last, ".git") {
 				last = substring(last, 0, len(last) - 4)

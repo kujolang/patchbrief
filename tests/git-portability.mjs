@@ -60,6 +60,17 @@ try {
   assert.equal(trailingSlash.status,0,trailingSlash.stderr);
   assert.equal(JSON.parse(trailingSlash.stdout).repo,'repo');
 
+  for (const [remote, name] of [
+    ['git@fixture.invalid:project/repo.git/', 'repo'],
+    ['git@[2001:db8::1]:repo.git', 'repo'],
+    ['../module:part.git', 'module:part'],
+  ]) {
+    literalGit('remote','set-url','origin',remote);
+    const named = run(join(root,'patchbrief.kujo'),['summarize','--format','json'],literalRepo);
+    assert.equal(named.status,0,named.stderr);
+    assert.equal(JSON.parse(named.stdout).repo,name);
+  }
+
 
   // Porcelain records contain an extra source path for renames, and a staged
   // deletion followed by an untracked replacement can report one path twice.
