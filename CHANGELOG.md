@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.4] - 2026-12-22
+
+- Verify contract tests and portable Git workflows on Kujo 1.11.0.
+- Normalize repository names for remotes with trailing slashes and omit URL parameters from reports.
+- Skip diff analysis for clean summaries and bound per-file work while preserving complete change counts.
+
 ## [1.0.3] - 2026-10-21
 
 - Update supported Node.js versions for portable Git tests and release tooling.
