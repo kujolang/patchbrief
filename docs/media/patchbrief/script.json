@@ -1,0 +1,53 @@
+{
+  "model_id": "eleven_v4",
+  "voice_id": "eXpIbVcVbLo8ZJQDlDnl",
+  "settings": {
+    "stability": 0.5
+  },
+  "bed_db": 0,
+  "duck_db": 7,
+  "attack_ms": 180,
+  "release_ms": 350,
+  "cues": [
+    {
+      "start": 0.12,
+      "end": 4.35,
+      "text": "Three files changed. Our git diff showed just one."
+    },
+    {
+      "start": 4.5,
+      "end": 7.91,
+      "text": "PatchBrief puts all three in one review note."
+    },
+    {
+      "start": 8.05,
+      "end": 12.43,
+      "text": "The test was unstaged. The source was staged. The doc was new."
+    },
+    {
+      "start": 12.6,
+      "end": 16.94,
+      "text": "Run the handoff command before you switch tasks."
+    },
+    {
+      "start": 17.1,
+      "end": 20.88,
+      "text": "Your reviewer gets the file list and a checklist."
+    },
+    {
+      "start": 21.02,
+      "end": 24.5,
+      "text": "Your next agent gets commands to pick up the work."
+    },
+    {
+      "start": 24.69,
+      "end": 27.12,
+      "text": "Three files. One handoff."
+    },
+    {
+      "start": 27.27,
+      "end": 29.95,
+      "text": "PatchBrief. Built with Kujo."
+    }
+  ]
+}

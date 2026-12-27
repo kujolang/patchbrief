@@ -1,0 +1,37 @@
+1
+00:00:00,120 --> 00:00:04,350
+Three files changed.
+Our git diff showed just one.
+
+2
+00:00:04,500 --> 00:00:07,910
+PatchBrief puts all three
+in one review note.
+
+3
+00:00:08,050 --> 00:00:12,430
+The test was unstaged.
+The source was staged. The doc was new.
+
+4
+00:00:12,600 --> 00:00:16,940
+Run the handoff command
+before you switch tasks.
+
+5
+00:00:17,100 --> 00:00:20,880
+Your reviewer gets the
+file list and a checklist.
+
+6
+00:00:21,020 --> 00:00:24,500
+Your next agent gets commands
+to pick up the work.
+
+7
+00:00:24,690 --> 00:00:27,120
+Three files. One handoff.
+
+8
+00:00:27,270 --> 00:00:29,950
+PatchBrief. Built with Kujo.

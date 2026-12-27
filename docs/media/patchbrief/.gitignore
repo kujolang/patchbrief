@@ -1,0 +1,16 @@
+node_modules/
+takes/
+*.wav
+*.png
+frames/
+voice.json
+share/public/PatchBrief.mp4
+share/.wrangler/
+share/public/poster.jpg
+share/public/captions.vtt
+picture*.mp4
+
+share/public/poster-mono.jpg
+share/public/K.svg
+share/public/DepartureMono-*
+score.dat

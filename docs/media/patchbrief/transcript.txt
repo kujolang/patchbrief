@@ -1,0 +1,15 @@
+Three files changed. Our git diff showed just one.
+
+PatchBrief puts all three in one review note.
+
+The test was unstaged. The source was staged. The doc was new.
+
+Run the handoff command before you switch tasks.
+
+Your reviewer gets the file list and a checklist.
+
+Your next agent gets commands to pick up the work.
+
+Three files. One handoff.
+
+PatchBrief. Built with Kujo.
