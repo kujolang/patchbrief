@@ -1,0 +1,76 @@
+/// Three streams of work feed one review sheet.
+namespace bloodshot.patchbrief
+
+priv const BG: ui.Color = ui.Color.srgb(255u8, 255u8, 255u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(0u8, 0u8, 0u8, 1.0)
+priv const INK: ui.Color = ui.Color.srgb(0u8, 0u8, 0u8, 1.0)
+priv const GRAPHITE: ui.Color = ui.Color.srgb(78u8, 78u8, 78u8, 1.0)
+priv const DIM: ui.Color = ui.Color.srgb(236u8, 236u8, 236u8, 1.0)
+
+priv fn panel(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    let _ = bloodshot.draw_panel_spec(mut v, key, ui.Rect.new(x, y, w, h), bloodshot.PanelSpec { fill: ink })
+}
+
+@derive(Copy)
+pub struct Index { pub left: f32 }
+
+impl bloodshot.Painter for Index {
+    fn draw(r: Index, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let root = v.style(ui.Style { bg: .Some(BG) })
+        v.stack("root", ui.Box { style: root, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            let feed = bloodshot.ramp(t, bloodshot.ms(300), bloodshot.ms(1750))
+            let fold = bloodshot.ramp(t, bloodshot.ms(2040), bloodshot.ms(820))
+            let settle = fold*fold*(3.0 - 2.0*fold)
+            let stamp = bloodshot.ramp(t, bloodshot.ms(2910), bloodshot.ms(310))
+            let back = bloodshot.mix_color(BG, INK, settle)
+            panel(mut v, "edge", r.left + 5.0, 54.0, 342.0, 414.0, back)
+            panel(mut v, "page", r.left, 49.0, 342.0, 414.0, back)
+            panel(mut v, "paper", r.left+3.0, 52.0, 336.0, 408.0, BG)
+            for i in 0..3 {
+                let y = 84.0 + i.to_f32()*107.0
+                let x = r.left + 19.0 + (i.to_f32()-1.0)*55.0*(1.0-settle)
+                panel(mut v, "block$i", x, y, 305.0, 92.0, INK)
+                panel(mut v, "inner$i", x+2.0, y+2.0, 301.0, 88.0, BG)
+                let p = ui.clamp01(feed*3.0-i.to_f32())
+                panel(mut v, "rail$i", x+11.0, y+11.0, 34.0, 70.0, bloodshot.mix_color(DIM, INK, p))
+                for j in 0..6 {
+                    let n = (j*13+i*17)%31
+                    let w = 108.0 + n.to_f32()*4.0
+                    let q = ui.clamp01(p*6.0-j.to_f32())
+                    panel(mut v, "line$i-$j", x+58.0, y+12.0+11.0*j.to_f32(), w, 5.0, DIM)
+                    panel(mut v, "fill$i-$j", x+58.0, y+12.0+11.0*j.to_f32(), 1.0+(w-1.0)*q, 5.0, INK)
+                }
+            }
+            for k in 0..45 {
+                let width = 1.0 + ((k*7)%5).to_f32()
+                panel(mut v, "bar$k", r.left+20.0+6.8*k.to_f32(), 414.0, width, 25.0, bloodshot.mix_color(BG, INK, stamp))
+            }
+        }
+    }
+}
+priv fn index_scene() -> bloodshot.Scene<Index> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Print")
+    let end = bloodshot.ms(5000)
+    seq.seek(end)
+    let track = audio.sfx.Track.new(end, 48000u32)
+    track.add_harmonic_tick(0.24, 494.0, -0.25, -17.0)
+    track.add_anticipation_riser(3.0, 1.0, -24.0)
+    track.add_harmonic_tick(3.0, 740.0, 0.22, -15.0)
+    let path = "target/patchbrief.wav"
+    bloodshot.write_wav_i16(path, track.master_clean(-21.5, -2.5))?
+    bloodshot.Scene<Index> {
+        title: "PatchBrief", duration_ns: end, tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(24u32), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: Index { left: 309.0 }
+        audio: [bloodshot.AudioClip.single(path)]
+    }
+}
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.run_cli(index_scene()?) } catch {
+            e => { std.sys.Stdio.eprintln(e.detail); 1u8 }
+        }
+    }
+}
