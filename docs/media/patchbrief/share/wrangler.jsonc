@@ -1,0 +1,6 @@
+{
+  "name": "kujo-patchbrief-20eee97",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "assets": {"directory":"./public"}
+}
